@@ -1,23 +1,27 @@
 # CKS Quantum Linear Systems Algorithm
 
-This repository contains an experimental Python/Qiskit implementation of the Childs--Kothari--Somma (CKS) quantum algorithm for the Quantum Linear Systems Problem (QLSP). The code explores two LCU-based approaches to approximating the inverse of a Hermitian matrix \(A\):
+This repository contains an experimental Python/Qiskit implementation of the Childs--Kothari--Somma (CKS) quantum algorithm for the Quantum Linear Systems Problem (QLSP).
 
-1. a **Fourier approach**, where \(A^{-1}\) is approximated by a linear combination of Hamiltonian evolutions \(e^{-iAt}\), and
-2. a **Chebyshev approach**, where \(A^{-1}\) is approximated by a linear combination of odd Chebyshev polynomials implemented through powers of a quantum walk operator.
+The project explores two LCU-based approximations of $A^{-1}$:
 
-The goal is not yet a production-grade implementation. The current code is primarily a research/simulation prototype for understanding the block-encoding and LCU structure of the CKS algorithm on small matrices.
+1. **Fourier approach**: approximates $A^{-1}$ using Hamiltonian evolutions $e^{-iAt}$.
+2. **Chebyshev approach**: approximates $A^{-1}$ using odd Chebyshev polynomials implemented through powers of a quantum walk operator.
+
+The code is a research prototype for small matrix simulations. It is not intended to be production-grade or scalable yet.
 
 ## Background
 
-The quantum linear systems problem asks for a quantum state proportional to the solution of
+The QLSP asks for a quantum state proportional to the solution of
 
 ```text
 A x = b
 ```
 
-rather than the full classical vector `x`. In this project, the input matrix `A` is assumed to be Hermitian, square, and of dimension \(2^n\), so that it can be represented on an `n`-qubit system register.
+rather than the full classical vector `x`.
 
-The CKS algorithm avoids the high precision cost of phase estimation used in HHL by approximating \(A^{-1}\) directly as a linear combination of easier-to-implement unitary operations. Conceptually, the algorithm has the form:
+Here, `A` is assumed to be Hermitian, square, and of dimension (2^n), so that it can be represented on an `n`-qubit system register.
+
+The CKS algorithm avoids high-precision phase estimation by approximating $A^{-1}$ directly as a linear combination of simpler unitary operations. Conceptually:
 
 ```text
 prepare |b>
@@ -26,8 +30,6 @@ apply SELECT over LCU terms
 unprepare coefficient superposition
 postselect / amplify success branch
 ```
-
-The paper gives two decompositions of \(A^{-1}\): one using Fourier/Hamiltonian simulation terms and one using Chebyshev polynomial terms implemented by a quantum walk.
 
 ## Repository layout
 
@@ -48,123 +50,98 @@ The paper gives two decompositions of \(A^{-1}\): one using Fourier/Hamiltonian 
     `-- test_chebyshev.ipynb
 ```
 
+## Main files
+
 ### `problem.py`
 
 Defines the `LinearSystemProblem` dataclass.
 
-This class stores:
-
-- `A`: the Hermitian system matrix,
-- `b`: the right-hand-side vector,
-- `epsilon`: target approximation precision,
-- `kappa`: condition number or condition-number estimate.
-
-It validates that:
-
-- `A` is square,
-- `A` and `b` have compatible dimensions,
-- the dimension of `A` is a power of two,
-- `A` is Hermitian,
-- `b` is normalized.
-
+It stores the matrix `A`, vector `b`, target precision `epsilon`, and condition number `kappa`. It also validates that the matrix is square, Hermitian, power-of-two dimensional, and compatible with `b`.
 
 ### `common.py`
 
-Contains simple shared abstractions:
+Contains shared LCU abstractions:
 
-- `LCUTerm`: one term in a linear combination of unitaries,
-- `LCUApproximation`: a collection of LCU terms associated with a method name,
-- `prepare_state`: helper for building Qiskit state-preparation gates.
+* `LCUTerm`
+* `LCUApproximation`
+* `prepare_state`
 
-The central object is:
+An LCU term has the form:
 
 ```python
 LCUTerm(alpha, unitary, label)
 ```
 
-where `alpha` is the positive LCU coefficient and `unitary` is the corresponding Qiskit `Operator`.
+where `alpha` is the coefficient and `unitary` is the corresponding Qiskit `Operator`.
 
 ### `qc_utils.py`
 
-Contains Qiskit helper functions:
-
-- `get_LCU(obj)`: converts matrices/circuits/operators into a Pauli decomposition using `SparsePauliOp`,
-- `make_gate(obj)`: converts a unitary matrix/operator/circuit into a Qiskit gate,
-- `make_control_gate(obj)`: creates a controlled version of a gate.
-
-These utilities are used by both the Fourier and Chebyshev implementations.
+Contains Qiskit helper functions for converting matrices, operators, and circuits into gates or controlled gates.
 
 ### `utils.py`
 
-Contains basic numerical utilities:
-
-- `is_power_of_two`,
-- `normalize_state`,
-- `check_hermitian`.
+Contains small numerical helpers such as normalization, Hermitian checks, and power-of-two checks.
 
 ### `lcu/evolution.py`
 
-Defines the Hamiltonian evolution interface used by the Fourier approach.
+Defines Hamiltonian evolution methods used by the Fourier approach.
 
-Available strategies:
+Current strategies:
 
-- `DenseMatrixEvolution`: computes \(e^{-iAt}\) directly using dense matrix exponentiation,
-- `PauliTrotterEvolution`: decomposes `A` into Pauli terms and applies a Trotterized evolution circuit.
+* `DenseMatrixEvolution`
+* `PauliTrotterEvolution`
 
-For small simulations, `DenseMatrixEvolution` is the simplest and most stable choice. For larger experiments, dense matrix exponentiation will become impractical.
+Dense evolution is best for small simulations. It does not scale.
 
 ### `lcu/fourier.py`
 
-Implements the Fourier-based LCU approximation.
+Implements the Fourier LCU approximation.
 
-Main components:
+Important functions:
 
-- `FourierConfig`: configuration for truncating the Fourier expansion,
-- `get_fourier_params(kappa, eps)`: computes discretization/truncation parameters,
-- `get_fourier_LCU(problem, fourier_config)`: builds the Fourier LCU terms,
-- `get_fourier_select_operator(lcu_approximation)`: builds the block-diagonal SELECT operator,
-- `get_fourier_circuit(problem, fourier_config)`: builds the full PREP/SELECT/PREP† circuit.
+* `get_fourier_params`
+* `get_fourier_LCU`
+* `get_fourier_select_operator`
+* `get_fourier_circuit`
 
-The Fourier terms have the form:
+The Fourier terms are based on evolutions of the form:
 
 ```text
-alpha_{j,k} * phase_k * exp(-i A t_{j,k})
+exp(-i A t)
 ```
 
-where the evolution unitary acts only on the system register.
+These act directly on the system register.
 
 ### `lcu/chebyshev.py`
 
-Implements the Chebyshev/quantum-walk-based LCU approximation.
+Implements the Chebyshev/quantum-walk LCU approximation.
 
-Main components:
+Important functions:
 
-- `ChebyshevConfig`: configuration for truncating the Chebyshev expansion,
-- `get_chebyshev_params(kappa, eps, d)`: computes Chebyshev truncation parameters,
-- `_rescale_matrix(A)`: computes the sparsity `d` and rescales `A` as `H = A / d`,
-- `_build_isometry(A, d)`: constructs the walk isometry `T`,
-- `_build_swap_operator(N)`: constructs the swap operator on the walk space,
-- `_build_walk_operator(A, d)`: constructs the walk operator `W`,
-- `get_chebyshev_LCU(problem, chebyshev_config)`: builds the Chebyshev LCU terms,
-- `get_chebyshev_select_operator(lcu_approximation)`: builds SELECT over powers of `W`,
-- `get_chebyshev_circuit(problem, chebyshev_config)`: builds the Chebyshev block-encoding circuit.
+* `get_chebyshev_params`
+* `_rescale_matrix`
+* `_build_isometry`
+* `_build_swap_operator`
+* `_build_walk_operator`
+* `get_chebyshev_LCU`
+* `get_chebyshev_select_operator`
+* `get_chebyshev_circuit`
 
-Unlike the Fourier approach, the Chebyshev unitaries do not act only on the original system register. They act on an enlarged walk space built from the system and ancilla registers. This is why the Chebyshev circuit has `coeff`, `sys`, and `anc` registers.
+Unlike the Fourier case, the Chebyshev terms act on an enlarged walk space. Therefore, the Chebyshev circuit uses `coeff`, `sys`, and `anc` registers.
 
-### `notebooks/`
+## Notebooks
 
-The notebooks provide small numerical tests:
+The `notebooks/` folder contains small tests:
 
-- `test_fourier.ipynb`: builds and postselects the Fourier LCU circuit,
-- `test_chebyshev.ipynb`: builds and postselects the Chebyshev walk-based circuit.
+* `test_fourier.ipynb`: tests the Fourier LCU circuit.
+* `test_chebyshev.ipynb`: tests the Chebyshev walk-based circuit.
 
-Both notebooks compare the postselected quantum output against the normalized classical solution:
+Both notebooks compare the postselected quantum output with the normalized classical solution:
 
 ```python
 x = np.linalg.solve(A, b)
 x = x / np.linalg.norm(x)
 ```
-
 
 ## Minimal Fourier example
 
@@ -240,19 +217,16 @@ qc.draw()
 LinearSystemProblem
         |
         v
-get_fourier_LCU
+Fourier LCU terms: alpha_jk * exp(-i A t_jk)
         |
         v
-LCU terms: alpha_jk * exp(-i A t_jk)
+PREP_alpha -> SELECT -> PREP_alpha_dagger
         |
         v
-PREP_alpha -> SELECT -> PREP_alpha†
-        |
-        v
-postselect coefficient register on |0...0>
+postselect coefficient register
 ```
 
-In this approach, the LCU unitaries act directly on the system register.
+The Fourier unitaries act directly on the system register.
 
 ### Chebyshev approach
 
@@ -263,38 +237,30 @@ LinearSystemProblem
 rescale A by sparsity d
         |
         v
-build walk isometry T and walk operator W
+build walk operator W
         |
         v
-LCU terms: alpha_j * (-1)^j * W^(2j+1)
+Chebyshev LCU terms: alpha_j * W^(2j+1)
         |
         v
-PREP_b -> PREP_alpha -> U_T -> SELECT(W powers) -> U_T† -> PREP_alpha†
+PREP_b -> PREP_alpha -> T -> SELECT(W powers) -> T_dagger -> PREP_alpha_dagger
         |
         v
 postselect coefficient and ancilla registers
 ```
 
-In this approach, the LCU unitaries act on the enlarged walk space, not just on the system register.
+The Chebyshev unitaries act on the enlarged walk space.
 
 ## Current limitations
 
-This repository is a prototype. The following points are important:
-
-1. **The implementation is dense-matrix heavy.** Many operators are explicitly constructed as matrices. This is acceptable for small examples but does not scale.
-
-2. **The CKS theory has asymptotic parameters.** Directly using theoretical values of `J`, `K`, `b`, and `j0` can generate very large circuits. The config caps are useful for small demonstrations.
-
-3. **There is no full amplitude amplification layer yet.** The notebooks inspect the postselected success branch. This is suitable for validation, but it is not the complete success-amplified algorithm.
-
-4. **The Fourier and Chebyshev circuits have different register structures.** Fourier acts on `coeff + sys`; Chebyshev acts on `coeff + sys + anc` because the walk operator lives in an enlarged Hilbert space.
-
-5. **The Chebyshev walk construction assumes a simplified dense-oracle model.** It builds the walk operator directly from the matrix `A`, rather than from sparse-access black-box oracles.
-
-6. **The project currently uses direct imports and notebook path manipulation.** This is fine for experimentation, but packaging the project properly would require replacing `sys.path.append` usage with package-relative imports.
-
+* The implementation uses dense matrices in several places.
+* The circuits are intended only for small examples.
+* Full amplitude amplification is not implemented yet.
+* The Fourier and Chebyshev circuits have different register structures.
+* The Chebyshev walk is built directly from a dense matrix, not sparse-access oracles.
+* The project currently uses direct imports and notebook path manipulation.
 
 ## References
 
-- Andrew M. Childs, Robin Kothari, and Rolando D. Somma, *Quantum algorithm for systems of linear equations with exponentially improved dependence on precision*, arXiv:1511.02306.
-- Harrow, Hassidim, and Lloyd, *Quantum algorithm for linear systems of equations*, Physical Review Letters, 2009.
+* Andrew M. Childs, Robin Kothari, and Rolando D. Somma, *Quantum algorithm for systems of linear equations with exponentially improved dependence on precision*, arXiv:1511.02306.
+* Harrow, Hassidim, and Lloyd, *Quantum algorithm for linear systems of equations*, Physical Review Letters, 2009.
