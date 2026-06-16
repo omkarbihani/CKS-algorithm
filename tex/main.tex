@@ -1,0 +1,346 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[top=1in, bottom=1in, left=1in, right=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{pdflscape}
+\usepackage{adjustbox}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{colortbl}
+
+\usepackage{tikz}
+\usetikzlibrary{quantikz2}
+
+
+% \newcommand{\ket}[1]{|#1\rangle}
+% \newcommand{\bra}[1]{\langle #1 |}
+
+\title{CKS Algorithm}
+% In alphabetical order
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+\section{Problem}
+To find \(\ket{x}\) such that \(A \ket{x} = \ket{b}\).
+\begin{align*}
+    \ket{x} = \frac{A^{-1} \ket{b}}{||A^{-1} \ket{b}||}
+\end{align*}
+
+% \section{Main idea}
+
+% \begin{itemize}
+%     \item Consider that we want to implement the operator 
+%     \(M = \lambda_0 U_0 + \lambda_1 U_1\) to some state \(\ket{\psi}\), 
+%     where \(\lambda_i \geq 0, \, \lambda_0 + \lambda_1 = 1\).
+%     \item Define operator \(V\) such that 
+%     \(V \ket{0} = \sqrt{\lambda_0} \ket{0} + \sqrt{\lambda_1} \ket{1}\).
+%     \item Define \(\mathrm{SELECT}(U) = \ket{j}\bra{j} \otimes U_j\)
+%     \begin{enumerate}
+%         \item Start with \(\ket{0} \ket{\psi}\).
+%         \item Apply \(V\) on the first register. This gives \( 
+%             (\sqrt{\lambda_0}\ket{0} + \sqrt{\lambda_1}\ket{1}) \ket{b} \)
+%         \item Apply \(\mathrm{SELECT} (U)\). This will give 
+%         \(
+%         \sqrt{\lambda_0}\ket{0}U_0\ket{\psi} + \sqrt{\lambda_1}\ket{1}U_1\ket{\psi}
+%         \).
+%         \item Now we apply \(V^{\dagger}\) on the first register and want it to be 
+%         \(\ket{0}\), which is the application of \(\bra{0}V^{\dagger} \otimes I\). 
+%         This gives 
+%         \begin{align*}
+%            & (\sqrt{\lambda_0} \bra{0} + \sqrt{\lambda_1} \bra{1}) 
+%             (\sqrt{\lambda_0}\ket{0}U_0\ket{\psi} + \sqrt{\lambda_1}\ket{1}U_1\ket{\psi})\\
+%            & = (\lambda_0 U_0 + \lambda_1 U_1)\ket{\psi} = M \psi.
+%         \end{align*}
+%         \item More precisely, the final state has the form 
+%         \(\ket{0} M \ket{\psi} + \ket{1} \ket{\phi^\perp}\), where \(\ket{\phi^\perp}\) 
+%         is unwanted state which depends on the rest of \(V\).  
+
+%     \end{enumerate}
+% \end{itemize}
+
+% From the above, the idea is to implement \(A^{-1} \) as linear combination of 
+% unitaries. 
+
+% The schematic is shown in the circuit~\ref{fig:schematic}
+
+% \begin{figure}[H]
+%     \centering
+%     \include{circuit/circuit}
+%     \caption{Schematic}
+%     \label{fig:schematic}
+% \end{figure}
+
+
+\section{Idea}
+
+The main idea is to implement a non-unitary operator, such as \(A^{-1}\), as a
+linear combination of unitary or block-unitary operations. This is called the
+linear combination of unitaries method.
+
+\begin{enumerate}
+    \item \textbf{Goal.}
+
+    We want to prepare the quantum state
+
+    \[
+        \ket{x}
+        =
+        \frac{A^{-1}\ket{b}}{\|A^{-1}\ket{b}\|}.
+    \]
+
+    The difficulty is that \(A^{-1}\) is generally not unitary, so it cannot be
+    applied directly as a quantum circuit.
+
+    \item \textbf{Replace \(A^{-1}\) by an approximation.}
+
+    Instead of implementing \(A^{-1}\) exactly, we construct an approximation
+
+    \[
+        M \approx A^{-1}.
+    \]
+
+    If \(M\ket{b}\) is close to \(A^{-1}\ket{b}\), then the normalized state
+
+    \[
+        \frac{M\ket{b}}{\|M\ket{b}\|}
+    \]
+
+    is close to the desired solution state \(\ket{x}\).
+
+    \item \textbf{Write \(M\) as a linear combination.}
+
+    Suppose
+
+    \[
+        M
+        =
+        \sum_{j=0}^{m-1} \alpha_j U_j,
+    \]
+
+    where each \(U_j\) is unitary and
+
+    \[
+        \alpha_j \geq 0.
+    \]
+
+    Define
+
+    \[
+        s := \sum_{j=0}^{m-1}\alpha_j.
+    \]
+
+    More generally, if a coefficient has a complex phase, we absorb the phase
+    into the corresponding unitary. That is, if
+
+    \[
+        c_j = |c_j|e^{i\phi_j},
+    \]
+
+    then we write
+
+    \[
+        c_j U_j
+        =
+        |c_j|\left(e^{i\phi_j}U_j\right).
+    \]
+
+    Therefore it is enough to assume that the LCU coefficients are nonnegative.
+
+    \item \textbf{Prepare a coefficient state.}
+
+    Define a unitary \(V\) on the coefficient register such that
+
+    \[
+        V\ket{0}
+        =
+        \frac{1}{\sqrt{s}}
+        \sum_{j=0}^{m-1}
+        \sqrt{\alpha_j}\ket{j}.
+    \]
+
+    The amplitudes contain square roots of the LCU coefficients.
+
+    \item \textbf{Define the SELECT operation.}
+
+    Define
+
+    \[
+        \mathrm{SELECT}(U)
+        :=
+        \sum_{j=0}^{m-1}
+        \ket{j}\bra{j}
+        \otimes
+        U_j.
+    \]
+
+    This operation applies \(U_j\) to the system register conditioned on the
+    coefficient register being \(\ket{j}\).
+
+    \item \textbf{Apply the LCU circuit.}
+
+    Start with
+
+    \[
+        \ket{0}\ket{\psi}.
+    \]
+
+    First apply \(V\) to the coefficient register:
+
+    \[
+        \ket{0}\ket{\psi}
+        \mapsto
+        \frac{1}{\sqrt{s}}
+        \sum_{j=0}^{m-1}
+        \sqrt{\alpha_j}\ket{j}\ket{\psi}.
+    \]
+
+    Then apply \(\mathrm{SELECT}(U)\):
+
+    \[
+        \frac{1}{\sqrt{s}}
+        \sum_{j=0}^{m-1}
+        \sqrt{\alpha_j}\ket{j}\ket{\psi}
+        \mapsto
+        \frac{1}{\sqrt{s}}
+        \sum_{j=0}^{m-1}
+        \sqrt{\alpha_j}\ket{j}U_j\ket{\psi}.
+    \]
+
+    Finally apply \(V^\dagger\) to the coefficient register. The component of
+    the final state where the coefficient register returns to \(\ket{0}\) is
+
+    \[
+        \ket{0}
+        \frac{1}{s}
+        \sum_{j=0}^{m-1}
+        \alpha_j U_j\ket{\psi}.
+    \]
+
+    Therefore the good branch is
+
+    \[
+        \ket{0}\frac{M}{s}\ket{\psi}.
+    \]
+
+    The full output has the form
+
+    \[
+        \ket{0}\frac{M}{s}\ket{\psi}
+        +
+        \ket{\Phi^\perp},
+    \]
+
+    where \(\ket{\Phi^\perp}\) has no support on the coefficient-register state
+    \(\ket{0}\).
+
+    \item \textbf{Postselect or amplify the good branch.}
+
+    If we measure the coefficient register and obtain \(\ket{0}\), then the
+    system register becomes proportional to
+
+    \[
+        M\ket{\psi}.
+    \]
+
+    Thus, after normalization, the system register is
+
+    \[
+        \frac{M\ket{\psi}}{\|M\ket{\psi}\|}.
+    \]
+
+    In the linear systems problem, we take
+
+    \[
+        \ket{\psi}=\ket{b},
+        \qquad
+        M\approx A^{-1}.
+    \]
+
+    Hence the output state is approximately
+
+    \[
+        \frac{A^{-1}\ket{b}}{\|A^{-1}\ket{b}\|}
+        =
+        \ket{x}.
+    \]
+
+    If the probability of measuring the coefficient register in \(\ket{0}\) is
+    small, we can use amplitude amplification to increase the success probability.
+
+    \item \textbf{How this is used in the two approaches.}
+
+    In the Fourier approach, the approximation has the form
+
+    \[
+        A^{-1}
+        \approx
+        \sum_j \alpha_j e^{-iAt_j}.
+    \]
+
+    Therefore the unitaries are Hamiltonian simulation operations
+
+    \[
+        U_j = e^{-iAt_j}.
+    \]
+
+    In the Chebyshev approach, we approximate
+
+    \[
+        A^{-1}
+        \approx
+        \frac{1}{d}g\!\left(\frac{A}{d}\right),
+    \]
+
+    where
+
+    \[
+        g(x)
+        =
+        \sum_j c_j T_{2j+1}(x).
+    \]
+
+    The operators \(T_{2j+1}(A/d)\) are implemented as blocks of powers of a
+    quantum walk. Therefore the Chebyshev approach uses walk powers instead of
+    Hamiltonian evolutions.
+
+\end{enumerate}
+
+The schematic LCU circuit is shown in Figure~\ref{fig:schematic}.
+
+\begin{figure}[H]
+    \centering
+    \include{circuit/circuit}
+    \caption{Schematic of the LCU procedure. The coefficient register is prepared
+    by \(V\), the controlled unitary \(\mathrm{SELECT}(U)\) applies the chosen
+    unitary \(U_j\), and \(V^\dagger\) uncomputes the coefficient register. The
+    desired operation is obtained by postselecting the coefficient register on
+    \(\ket{0}\).}
+    \label{fig:schematic}
+\end{figure}
+
+\include{sections/fourier}
+\include{sections/chebyshev2}
+
+\begin{figure}[H]
+    \centering
+    \include{circuit/chebyshev_circuit}
+    \caption{
+        Chebyshev circuit
+    }
+    \label{fig:chebyshev}
+\end{figure}
+
+\end{document}

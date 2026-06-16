@@ -1,0 +1,57 @@
+\begin{quantikz}
+\lstick{\(\ket{0}_{c}\)}
+    & \qwbundle{n_{coeff}}
+    & \gate{V}
+    & \gate[3]{SELECT}
+    & \gate{V^\dagger}
+    & \meter{}
+    & \rstick{postselect \(\ket{0}_{C}\)}
+    \qw \\
+\lstick{\(\ket{b}_{s}\)}
+    & \qwbundle{n_{sys}}
+    & \gate[2]{U_T}
+    & 
+    & \gate[2]{U_T^{\dagger}}
+    & \qw
+    & \rstick{\(\propto A^{-1}\ket{b}\)}
+    \qw \\
+\lstick{\(\ket{0}_{anc}\)}
+    & \qwbundle{n_{anc}}
+    & 
+    & 
+    & 
+    & \meter{}
+    & \rstick{postselect \(\ket{0}_{anc}\)}
+    \qw
+\end{quantikz}
+
+\bigskip
+\bigskip
+
+\begin{quantikz}
+\lstick{\(\ket{0}_{c}\)}
+    & \qwbundle{n_{coeff}}
+    & \gate{V}
+    & \ctrl{1}
+    & \gate{V^\dagger}
+    & \meter{}
+    & \rstick{postselect \(\ket{0}_{C}\)}
+    \qw \\
+\lstick{\(\ket{b}_{s}\)}
+    & \qwbundle{n_{sys}}
+    & \gate[2]{U_T}
+    & \gate[2]{W^{2j+1}}
+    & \gate[2]{U_T^{\dagger}}
+    & \qw
+    & \rstick{\(\propto A^{-1}\ket{b}\)}
+    \qw \\
+\lstick{\(\ket{0}_{anc}\)}
+    & \qwbundle{n_{anc}}
+    & 
+    & 
+    & 
+    & \meter{}
+    & \rstick{postselect \(\ket{0}_{anc}\)}
+    \qw
+\end{quantikz}
+

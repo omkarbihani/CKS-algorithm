@@ -1,0 +1,25 @@
+% \begin{quantikz}
+%     \lstick{\ket{0}}  & \gate{V} \qwbundle{} & \gate[2]{SELECT(U)} & \gate{V^{\dagger}} &\meter{} & \rstick{\ket{0}\bra{0}}  \qw\\
+%     \lstick{\ket{\psi}}  &  \qw \qwbundle{} &   & \qw & \qw & \rstick{$M$\ket{\psi}} \qw
+% \end{quantikz}
+
+\begin{quantikz}
+    \lstick{coefficient register \(\ket{0}\)}
+        & \gate{V}
+        & \gate[2]{\mathrm{SELECT}(U)}
+        & \gate{V^\dagger}
+        & \meter{}
+        & \rstick{postselect \(\ket{0}\)}
+        \qw \\
+    \lstick{system register \(\ket{\psi}\)}
+        & \qw
+        &
+        & \qw
+        & \qw
+        & \rstick{\(\displaystyle \frac{M\ket{\psi}}{\|M\ket{\psi}\|}\)}
+        \qw
+\end{quantikz}
+
+
+
+

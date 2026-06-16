@@ -1,0 +1,72 @@
+\section{Fourier Approach}
+Let
+\[
+A^{-1} \approx M := \sum_j \alpha_j e^{-iAt_j}.
+\]
+
+Write
+\[
+\alpha_j = |\alpha_j|e^{i\phi_j},
+\qquad
+s = \sum_j |\alpha_j|,
+\qquad
+U_j = e^{i\phi_j}e^{-iAt_j}.
+\]
+
+Then
+\[
+M = \sum_j |\alpha_j|U_j.
+\]
+
+Prepare the coefficient register as
+\[
+U_\alpha\ket{0}
+=
+\frac{1}{\sqrt{s}}
+\sum_j \sqrt{|\alpha_j|}\ket{j}.
+\]
+
+Define
+\[
+\mathrm{SELECT}(U)
+=
+\sum_j \ket{j}\bra{j}\otimes U_j.
+\]
+
+Starting from
+\[
+\ket{0}\ket{b},
+\]
+we apply \(U_\alpha\) to the first register:
+\[
+\ket{0}\ket{b}
+\mapsto
+\frac{1}{\sqrt{s}}
+\sum_j \sqrt{|\alpha_j|}\ket{j}\ket{b}.
+\]
+
+Then apply \(\mathrm{SELECT}(U)\):
+\[
+\frac{1}{\sqrt{s}}
+\sum_j \sqrt{|\alpha_j|}\ket{j}\ket{b}
+\mapsto
+\frac{1}{\sqrt{s}}
+\sum_j \sqrt{|\alpha_j|}\ket{j}U_j\ket{b}.
+\]
+
+Then apply \(U_\alpha^\dagger\) to the first register. The component where the first register is \(\ket{0}\) is
+\[
+\ket{0}
+\frac{1}{s}
+\sum_j |\alpha_j|U_j\ket{b}
+=
+\ket{0}\frac{M}{s}\ket{b}.
+\]
+
+Therefore, conditioned on measuring the first register in state \(\ket{0}\), the second register is
+\[
+\frac{M\ket{b}}{\|M\ket{b}\|}
+\approx
+\frac{A^{-1}\ket{b}}{\|A^{-1}\ket{b}\|}.
+\]
+

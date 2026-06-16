@@ -1,0 +1,4 @@
+\contentsline {section}{\numberline {1}Problem}{1}{section.1}%
+\contentsline {section}{\numberline {2}Idea}{1}{section.2}%
+\contentsline {section}{\numberline {3}Fourier Approach}{5}{section.3}%
+\contentsline {section}{\numberline {4}Chebyshev approach}{6}{section.4}%

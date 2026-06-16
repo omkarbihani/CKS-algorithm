@@ -1,0 +1,301 @@
+\section{Chebyshev approach}
+The Fourier approach represents \(A^{-1}\) as a linear combination of Hamiltonian 
+evolutions \(e^{-iAt}\). The Chebyshev approach instead represents \(A^{-1}\) as a 
+linear combination of Chebyshev polynomials of a rescaled matrix. 
+This avoids using Hamiltonian simulation as a black box.
+
+Assume that \(A\) is Hermitian, \(d\)-sparse, \(|A|\leq 1\), 
+and has condition number \(\kappa\).
+Define
+\[
+H := \frac{A}{d}.
+\]
+Since \(A\) is \(d\)-sparse and \(|A|\leq 1\), the eigenvalues of \(H\) lie in
+\[
+\left[-\frac{1}{d},-\frac{1}{\kappa d}\right]
+\cup
+\left[\frac{1}{\kappa d},\frac{1}{d}\right]
+\subseteq
+D_{\kappa d},
+\]
+where
+\[
+D_{\kappa d}
+:=
+\left[-1,-\frac{1}{\kappa d}\right]
+\cup
+\left[\frac{1}{\kappa d},1\right].
+\]
+Therefore it is enough to approximate \(1/x\) on \(D_{\kappa d}\), and then apply 
+the resulting polynomial approximation to \(H=A/d\). Since
+\[
+H^{-1}=dA^{-1},
+\]
+we have
+\[
+A^{-1} = \frac{1}{d}H^{-1}.
+\]
+
+The Chebyshev polynomials of the first kind are defined by
+\[
+T_0(x)=1,\qquad T_1(x)=x,\qquad
+T_{n+1}(x)=2xT_n(x)-T_{n-1}(x).
+\]
+Equivalently,
+\[
+T_n(\cos\theta)=\cos(n\theta).
+\]
+
+We first tame the singularity of \(1/x\) near \(x=0\) by considering
+\[
+f(x)
+:=
+\frac{1-(1-x^2)^b}{x}.
+\]
+For
+\[
+b = \Theta!\left((\kappa d)^2\log\frac{\kappa d}{\epsilon}\right),
+\]
+the function \(f(x)\) is \(\epsilon\)-close to \(1/x\) on \(D_{\kappa d}\). Indeed, for
+\(|x|\geq 1/(\kappa d)\),
+\[
+\left|
+\frac{1-(1-x^2)^b}{x} - \frac{1}{x}
+\right|
+=
+\frac{(1-x^2)^b}{|x|}
+\leq
+\kappa d \exp!\left(-\frac{b}{(\kappa d)^2}\right),
+\]
+which is at most \(\epsilon\) for the above choice of \(b\).
+
+The advantage of \(f(x)\) is that it is actually a polynomial. It has the exact Chebyshev expansion
+\[
+f(x)
+=
+4\sum_{j=0}^{b-1}
+(-1)^j
+\left[
+\frac{1}{2^{2b}}
+\sum_{i=j+1}^{b}
+\binom{2b}{b+i}
+\right]
+T_{2j+1}(x).
+\]
+The coefficients for large \(j\) are small. Therefore we truncate the series at
+\[
+j_0
+=
+\Theta!\left(\sqrt{b\log\frac{b}{\epsilon}}\right)
+=
+\Theta!\left(\kappa d\log\frac{\kappa d}{\epsilon}\right).
+\]
+Define
+\[
+g(x)
+:=
+4\sum_{j=0}^{j_0}
+(-1)^j
+\left[
+\frac{1}{2^{2b}}
+\sum_{i=j+1}^{b}
+\binom{2b}{b+i}
+\right]
+T_{2j+1}(x).
+\]
+Then
+\[
+g(x)\approx \frac{1}{x}
+\qquad
+\text{for all }x\in D_{\kappa d}.
+\]
+Consequently,
+\[
+A^{-1}
+=
+\frac{1}{d}H^{-1}
+\approx
+\frac{1}{d}g(H).
+\]
+
+Now define the positive coefficients
+\[
+\beta_j
+:=
+\frac{4}{d}
+\left[
+\frac{1}{2^{2b}}
+\sum_{i=j+1}^{b}
+\binom{2b}{b+i}
+\right],
+\]
+so that
+\[
+\frac{1}{d}g(H)
+=
+\sum_{j=0}^{j_0}
+\beta_j (-1)^j T_{2j+1}(H).
+\]
+The sign \((-1)^j\) can be absorbed as a phase in the corresponding controlled 
+operation, so this has the required LCU form.
+
+It remains to explain how to implement \(T_n(H)\). This is done by a quantum walk.
+
+For each row index \(j\), define the state
+\[
+\ket{\psi_j}
+:=
+\ket{j}
+\otimes
+\frac{1}{\sqrt d}
+\sum_{k:A_{jk}\neq 0}
+\left(
+\sqrt{A_{jk}^*}\ket{k}
++
+\sqrt{1-|A_{jk}|}\ket{k+N}
+\right).
+\]
+Define the isometry
+\[
+T
+:=
+\sum_{j=1}^{N}
+\ket{\psi_j}\bra{j}.
+\]
+Let \(S\) be the swap operator
+\[
+S\ket{j,k}=\ket{k,j}.
+\]
+Then
+\[
+T^\dagger S T = H = \frac{A}{d}.
+\]
+The corresponding walk operator is
+\[
+W := S(2TT^\dagger-I).
+\]
+
+If \(\ket{\lambda}\) is an eigenvector of \(H\) with eigenvalue \(\lambda\), 
+then the two-dimensional subspace spanned by \(T\ket{\lambda}\) and \(ST\ket{\lambda}\) 
+is invariant under \(W\). On this subspace, \(W\) acts as a rotation whose 
+powers contain Chebyshev polynomials:
+\[
+W^n T\ket{\lambda}
+=
+T_n(\lambda)T\ket{\lambda}
++
+\sqrt{1-\lambda^2},U_{n-1}(\lambda)\ket{\lambda^\perp},
+\]
+where \(U_{n-1}\) is a Chebyshev polynomial of the second kind, and the second term is orthogonal
+to the image of \(T\). Therefore, after applying \(T^\dagger\), the part projected back onto the
+original space is precisely \(T_n(H)\):
+\[
+T^\dagger W^n T
+=
+T_n(H).
+\]
+Equivalently, there is a unitary implementation such that
+\[
+\ket{0}\ket{\phi}
+\mapsto
+\ket{0}T_n(H)\ket{\phi}
++
+\ket{\Phi^\perp},
+\]
+where (\ket{\Phi^\perp}) has no support on the ancilla state (\ket{0}).
+
+Thus each Chebyshev term \(T_{2j+1}(H)\) can be implemented as a block of the unitary walk
+power \(W^{2j+1}\). Since \(j\leq j_0\), the largest walk power required is
+\[
+O(j_0)
+=
+O!\left(\kappa d\log\frac{\kappa d}{\epsilon}\right).
+\]
+
+Using the non-unitary LCU procedure, we prepare a coefficient register in the state
+\[
+\ket{\beta}
+=
+\frac{1}{\sqrt{\alpha}}
+\sum_{j=0}^{j_0}
+\sqrt{\beta_j}\ket{j},
+\qquad
+\alpha := \sum_{j=0}^{j_0}\beta_j.
+\]
+Then we apply the controlled operation
+\[
+\mathrm{SELECT}(W)
+=
+\sum_{j=0}^{j_0}
+\ket{j}\bra{j}
+\otimes
+(-1)^j W^{2j+1}.
+\]
+After uncomputing the coefficient register and postselecting the ancilla registers on zero, the
+resulting operation on \(\ket{b}\) is proportional to
+\[
+\frac{1}{d}g(H)\ket{b}
+\approx
+A^{-1}\ket{b}.
+\]
+Hence the postselected output state is
+\[
+\frac{g(H)\ket{b}}{|g(H)\ket{b}|}
+\approx
+\frac{A^{-1}\ket{b}}{|A^{-1}\ket{b}|}
+=
+\ket{x}.
+\]
+
+The normalization factor satisfies
+\[
+\alpha
+=
+\sum_{j=0}^{j_0}\beta_j
+=
+O!\left(\kappa\log\frac{\kappa d}{\epsilon}\right),
+\]
+because each bracketed coefficient is a probability and
+\[
+j_0 = O!\left(\kappa d\log\frac{\kappa d}{\epsilon}\right).
+\]
+Therefore amplitude amplification requires
+\[
+O!\left(\kappa\log\frac{\kappa d}{\epsilon}\right)
+\]
+uses of the LCU primitive.
+
+Each use of the controlled walk costs
+\[
+O(j_0)
+=
+O!\left(\kappa d\log\frac{\kappa d}{\epsilon}\right)
+\]
+queries to the sparse-access oracle for (A). Hence the total query complexity is
+\[
+O!\left(
+d\kappa^2
+\log^2\frac{d\kappa}{\epsilon}
+\right).
+\]
+
+Thus the Chebyshev approach solves the QLSP with
+\[
+O!\left(
+d\kappa^2
+\log^2\frac{d\kappa}{\epsilon}
+\right)
+\]
+queries to the oracle for (A), and
+\[
+O!\left(
+\kappa\log\frac{d\kappa}{\epsilon}
+\right)
+\]
+uses of the state-preparation procedure for (\ket{b}).
+
+The key difference from the Fourier approach is that here the building blocks are not
+Hamiltonian evolutions \(e^{-iAt}\). Instead, the building blocks are Chebyshev 
+polynomial blocks
+\(T_n(A/d)\), implemented through powers of a discrete-time quantum walk.
+
